@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · Zepto-Clone{% endblock %}
+
+{% block content %}
+<p style="margin-bottom: 14px;">
+  <a href="{{ url_for('web.home') }}" class="btn-secondary">← Back to Store</a>
+</p>
+
+<div class="panel two-col">
+  <div class="product-thumb" style="background: {{ product.accent }}; height: 240px; font-size: 6rem; margin: 0;">
+    {% if product.discount_pct > 0 %}
+      <span class="discount-badge">{{ product.discount_pct }}% OFF</span>
+    {% endif %}
+    <span>{{ product.emoji }}</span>
+  </div>
+
+  <div>
+    <div class="product-cat">{{ product.category }}</div>
+    <h1 style="font-size: 1.8rem; margin: 6px 0;">{{ product.name }}</h1>
+    <p style="color: var(--muted); margin-bottom: 14px;">{{ product.unit }} · Delivered in {{ cart_summary.eta_minutes }} mins</p>
+    <p style="margin-bottom: 18px;">{{ product.description }}</p>
+
+    <div style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 20px;">
+      <span style="font-size: 1.6rem; font-weight: 800;">₹{{ product.price }}</span>
+      {% if product.mrp > product.price %}
+        <span class="mrp" style="font-size: 1rem;">₹{{ product.mrp }}</span>
+      {% endif %}
+    </div>
+
+    {% set qty = cart_summary.cart_map.get(product.id, 0) %}
+    {% if qty > 0 %}
+      <div class="qty-box">
+        <form action="{{ url_for('web.cart_update') }}" method="post">
+          <input type="hidden" name="product_id" value="{{ product.id }}" />
+          <input type="hidden" name="action" value="dec" />
+          <button type="submit">−</button>
+        </form>
+        <span>{{ qty }} in cart</span>
+        <form action="{{ url_for('web.cart_update') }}" method="post">
+          <input type="hidden" name="product_id" value="{{ product.id }}" />
+          <input type="hidden" name="action" value="inc" />
+          <button type="submit">+</button>
+        </form>
+      </div>
+    {% else %}
+      <form action="{{ url_for('web.cart_add') }}" method="post">
+        <input type="hidden" name="product_id" value="{{ product.id }}" />
+        <button type="submit" class="btn-primary">Add to Cart · ₹{{ product.price }}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if recommendations %}
+  <div class="section-head">
+    <h2>Frequently Bought Together</h2>
+    <span class="ai-tag">AI Co-Purchase + Content Similarity</span>
+  </div>
+  <div class="product-grid">
+    {% for r in recommendations %}
+      <article class="product-card">
+        <a href="{{ url_for('web.product_detail', product_id=r.id) }}">
+          <div class="product-thumb" style="background: {{ r.accent }};">
+            <span>{{ r.emoji }}</span>
+          </div>
+          <div class="product-reason">{{ r.reason }}</div>
+          <h3 class="product-title">{{ r.name }}</h3>
+          <div class="product-unit">{{ r.unit }}</div>
+        </a>
+        <div class="product-footer">
+          <span class="price">₹{{ r.price }}</span>
+          <form action="{{ url_for('web.cart_add') }}" method="post">
+            <input type="hidden" name="product_id" value="{{ r.id }}" />
+            <button type="submit" class="btn-add">ADD</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

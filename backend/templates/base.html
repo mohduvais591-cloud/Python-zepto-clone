@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Zepto-Clone · 10-Min AI Grocery Delivery{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="{{ url_for('web.home') }}" class="brand">
+        <span>zepto</span>
+        <span class="brand-badge">⚡ {{ cart_summary.eta_minutes }} MIN</span>
+      </a>
+
+      <form action="{{ url_for('web.set_location') }}" method="post" class="location-form">
+        <select name="location" onchange="this.form.submit()" aria-label="Delivery location">
+          {% for loc in locations %}
+            <option value="{{ loc }}" {% if loc == current_location %}selected{% endif %}>
+              📍 {{ loc }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <form action="{{ url_for('web.home') }}" method="get" class="search-form">
+        <input
+          type="text"
+          name="q"
+          value="{{ query|default('') }}"
+          placeholder="AI Smart Search: try 'breakfast', 'noodls', 'snacks'..."
+          aria-label="Search products"
+        />
+        <button type="submit">Search</button>
+      </form>
+
+      <div class="nav-actions">
+        <a href="{{ url_for('web.ai_assistant') }}" class="nav-btn">✨ AI Basket</a>
+        <a href="{{ url_for('web.cart_page') }}" class="nav-btn nav-btn-cart">
+          🛒 Cart
+          {% if cart_summary.total_qty > 0 %}
+            ({{ cart_summary.total_qty }} · ₹{{ cart_summary.grand_total }})
+          {% endif %}
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for cat, msg in messages %}
+              <div class="flash flash-{{ cat }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      Zepto-Clone · Built 100% with Python (Flask, Jinja2, scikit-learn, NumPy) for AI Internship Project
+    </div>
+  </footer>
+</body>
+</html>

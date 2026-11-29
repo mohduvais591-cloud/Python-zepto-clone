@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}AI Basket Builder · Zepto-Clone{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="section-head">
+    <h1>✨ AI Smart Basket Builder</h1>
+    <span class="ai-tag">scikit-learn TF-IDF + Budget Optimizer</span>
+  </div>
+  <p style="color: var(--muted); margin-bottom: 16px;">
+    Describe what you're planning (e.g. a meal, movie night, or daily staples) and optionally set a budget.
+    Our Python AI engine will curate an instant Zepto basket for you.
+  </p>
+
+  <form action="{{ url_for('web.ai_assistant') }}" method="post">
+    <div class="two-col">
+      <div class="form-group">
+        <label for="prompt">What do you need?</label>
+        <input
+          id="prompt"
+          type="text"
+          name="prompt"
+          value="{{ prompt }}"
+          placeholder="e.g., quick breakfast, movie night snacks, making roti..."
+          required
+        />
+      </div>
+      <div class="form-group">
+        <label for="budget">Max Budget in ₹ (optional)</label>
+        <input
+          id="budget"
+          type="number"
+          name="budget"
+          min="10"
+          value="{{ budget or '' }}"
+          placeholder="e.g., 150"
+        />
+      </div>
+    </div>
+    <button type="submit" class="btn-primary">Build My AI Basket</button>
+  </form>
+
+  <div class="preset-pills">
+    {% for example in ['quick breakfast', 'movie night snacks', 'healthy fruits under 180', 'making roti'] %}
+      <form action="{{ url_for('web.ai_assistant') }}" method="post" style="display:inline;">
+        <input type="hidden" name="prompt" value="{{ example }}" />
+        <button type="submit" class="btn-secondary">{{ example }}</button>
+      </form>
+    {% endfor %}
+  </div>
+</div>
+
+{% if bundle %}
+  <div class="panel">
+    <div class="section-head">
+      <h2>Curated Basket for "{{ bundle.prompt }}"</h2>
+      <span class="ai-tag">ETA {{ bundle.eta_minutes }} mins · Total ₹{{ bundle.total }}</span>
+    </div>
+
+    {% if bundle["items"] %}
+      {% for item in bundle["items"] %}
+        <div class="cart-row">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:2rem;">{{ item.emoji }}</span>
+            <div>
+              <strong>{{ item.name }}</strong>
+              <div style="font-size:0.82rem; color:var(--muted);">{{ item.unit }} · {{ item.category }}</div>
+            </div>
+          </div>
+          <strong>₹{{ item.price }}</strong>
+        </div>
+      {% endfor %}
+
+      <form action="{{ url_for('web.cart_add_bundle') }}" method="post" style="margin-top: 16px;">
+        {% for item in bundle["items"] %}
+          <input type="hidden" name="product_ids" value="{{ item.id }}" />
+        {% endfor %}
+        <button type="submit" class="btn-primary">
+          Add All {{ bundle["items"]|length }} Items to Cart (₹{{ bundle.total }})
+        </button>
+      </form>
+    {% else %}
+      <p>No items fit that exact budget. Try increasing the budget or changing your prompt.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

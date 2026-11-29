@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Zepto-Clone · Groceries in {{ cart_summary.eta_minutes }} Minutes{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Groceries delivered in {{ cart_summary.eta_minutes }} mins ⚡</h1>
+    <p>
+      Powered by Python AI: typo-tolerant TF-IDF smart search, hybrid co-purchase
+      recommendations, and LinearRegression delivery ETA prediction.
+    </p>
+  </div>
+  <a href="{{ url_for('web.ai_assistant') }}" class="hero-cta">✨ Try AI Basket Builder</a>
+</section>
+
+<nav class="category-bar" aria-label="Categories">
+  {% for cat in categories %}
+    <a
+      href="{{ url_for('web.home', category=cat, q=query) }}"
+      class="cat-pill {% if active_category == cat %}active{% endif %}"
+    >
+      {{ cat }}
+    </a>
+  {% endfor %}
+</nav>
+
+<div class="section-head">
+  <h2>
+    {% if query %}
+      AI Search Results for "{{ query }}" ({{ products|length }})
+    {% elif active_category != 'All' %}
+      {{ active_category }} ({{ products|length }})
+    {% else %}
+      Fresh Essentials ({{ products|length }})
+    {% endif %}
+  </h2>
+  {% if query %}
+    <a href="{{ url_for('web.home') }}" class="btn-secondary">Clear Search</a>
+  {% endif %}
+</div>
+
+{% if products %}
+  <div class="product-grid">
+    {% for p in products %}
+      <article class="product-card">
+        <a href="{{ url_for('web.product_detail', product_id=p.id) }}">
+          <div class="product-thumb" style="background: {{ p.accent }};">
+            {% if p.discount_pct > 0 %}
+              <span class="discount-badge">{{ p.discount_pct }}% OFF</span>
+            {% endif %}
+            <span>{{ p.emoji }}</span>
+          </div>
+          <div class="product-cat">{{ p.category }}</div>
+          <h3 class="product-title">{{ p.name }}</h3>
+          <div class="product-unit">{{ p.unit }}</div>
+        </a>
+
+        <div class="product-footer">
+          <div class="price-wrap">
+            <span class="price">₹{{ p.price }}</span>
+            {% if p.mrp > p.price %}
+              <span class="mrp">₹{{ p.mrp }}</span>
+            {% endif %}
+          </div>
+
+          {% set qty = cart_summary.cart_map.get(p.id, 0) %}
+          {% if qty > 0 %}
+            <div class="qty-box">
+              <form action="{{ url_for('web.cart_update') }}" method="post">
+                <input type="hidden" name="product_id" value="{{ p.id }}" />
+                <input type="hidden" name="action" value="dec" />
+                <button type="submit" aria-label="Decrease quantity">−</button>
+              </form>
+              <span>{{ qty }}</span>
+              <form action="{{ url_for('web.cart_update') }}" method="post">
+                <input type="hidden" name="product_id" value="{{ p.id }}" />
+                <input type="hidden" name="action" value="inc" />
+                <button type="submit" aria-label="Increase quantity">+</button>
+              </form>
+            </div>
+          {% else %}
+            <form action="{{ url_for('web.cart_add') }}" method="post">
+              <input type="hidden" name="product_id" value="{{ p.id }}" />
+              <button type="submit" class="btn-add">ADD</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="panel">
+    <p>No matching products found for "{{ query }}". Try searching for <strong>milk</strong>, <strong>snacks</strong>, or <strong>atta</strong>.</p>
+  </div>
+{% endif %}
+
+{% if recommendations %}
+  <div class="section-head">
+    <h2>AI Picks For You</h2>
+    <span class="ai-tag">scikit-learn Hybrid Recommender</span>
+  </div>
+  <div class="product-grid">
+    {% for r in recommendations %}
+      <article class="product-card">
+        <a href="{{ url_for('web.product_detail', product_id=r.id) }}">
+          <div class="product-thumb" style="background: {{ r.accent }};">
+            <span>{{ r.emoji }}</span>
+          </div>
+          <div class="product-reason">{{ r.reason }}</div>
+          <h3 class="product-title">{{ r.name }}</h3>
+          <div class="product-unit">{{ r.unit }}</div>
+        </a>
+        <div class="product-footer">
+          <span class="price">₹{{ r.price }}</span>
+          <form action="{{ url_for('web.cart_add') }}" method="post">
+            <input type="hidden" name="product_id" value="{{ r.id }}" />
+            <button type="submit" class="btn-add">ADD</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Your Cart · Zepto-Clone{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <h1>Your Cart</h1>
+  <span class="ai-tag">⚡ Arriving in {{ cart_summary.eta_minutes }} mins</span>
+</div>
+
+{% if cart_summary["items"] %}
+  <div class="two-col">
+    <div>
+      <div class="panel">
+        {% if cart_summary.free_delivery_remaining > 0 %}
+          <div class="flash flash-info" style="margin-bottom: 14px;">
+            Add ₹{{ cart_summary.free_delivery_remaining }} more for <strong>FREE delivery</strong>!
+          </div>
+        {% else %}
+          <div class="flash flash-success" style="margin-bottom: 14px;">
+            🎉 You unlocked <strong>FREE delivery</strong>!
+          </div>
+        {% endif %}
+
+        {% for item in cart_summary["items"] %}
+          <div class="cart-row">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span style="font-size:2rem;">{{ item.emoji }}</span>
+              <div>
+                <a href="{{ url_for('web.product_detail', product_id=item.id) }}">
+                  <strong>{{ item.name }}</strong>
+                </a>
+                <div style="font-size:0.82rem; color:var(--muted);">
+                  {{ item.unit }} · ₹{{ item.price }} each
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="qty-box">
+                <form action="{{ url_for('web.cart_update') }}" method="post">
+                  <input type="hidden" name="product_id" value="{{ item.id }}" />
+                  <input type="hidden" name="action" value="dec" />
+                  <button type="submit">−</button>
+                </form>
+                <span>{{ item.qty }}</span>
+                <form action="{{ url_for('web.cart_update') }}" method="post">
+                  <input type="hidden" name="product_id" value="{{ item.id }}" />
+                  <input type="hidden" name="action" value="inc" />
+                  <button type="submit">+</button>
+                </form>
+              </div>
+              <strong>₹{{ item.line_total }}</strong>
+            </div>
+          </div>
+        {% endfor %}
+
+        <form action="{{ url_for('web.cart_clear') }}" method="post" style="margin-top: 14px;">
+          <button type="submit" class="btn-secondary">Clear Cart</button>
+        </form>
+      </div>
+
+      {% if recommendations %}
+        <div class="panel">
+          <div class="section-head">
+            <h3>Before You Checkout</h3>
+            <span class="ai-tag">AI Recommendations</span>
+          </div>
+          <div class="product-grid" style="margin-bottom:0;">
+            {% for r in recommendations %}
+              <article class="product-card">
+                <div class="product-thumb" style="background: {{ r.accent }}; height: 80px; font-size: 2.2rem;">
+                  <span>{{ r.emoji }}</span>
+                </div>
+                <div class="product-reason">{{ r.reason }}</div>
+                <div class="product-title">{{ r.name }}</div>
+                <div class="product-footer">
+                  <span class="price">₹{{ r.price }}</span>
+                  <form action="{{ url_for('web.cart_add') }}" method="post">
+                    <input type="hidden" name="product_id" value="{{ r.id }}" />
+                    <button type="submit" class="btn-add">ADD</button>
+                  </form>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3 style="margin-bottom: 12px;">Apply Coupon</h3>
+        <form action="{{ url_for('web.cart_coupon') }}" method="post" style="display:flex; gap:8px;">
+          <input
+            type="text"
+            name="coupon_code"
+            value="{{ cart_summary.coupon_code }}"
+            placeholder="Try ZEPTO10 or AI50"
+            style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:10px;"
+          />
+          <button type="submit" class="btn-secondary">Apply</button>
+        </form>
+        <p style="font-size:0.78rem; color:var(--muted); margin-top:8px;">
+          Available: <strong>ZEPTO10</strong> (10% off ₹50+), <strong>AI50</strong> (₹25 off ₹100+)
+        </p>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-bottom: 12px;">Bill Summary</h3>
+        <div class="summary-row">
+          <span>Item Total</span>
+          <span>₹{{ cart_summary.subtotal }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Handling Charge</span>
+          <span>₹{{ cart_summary.handling_fee }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Delivery Fee</span>
+          <span>{% if cart_summary.delivery_fee == 0 %}FREE{% else %}₹{{ cart_summary.delivery_fee }}{% endif %}</span>
+        </div>
+        {% if cart_summary.discount > 0 %}
+          <div class="summary-row" style="color: var(--success);">
+            <span>Coupon ({{ cart_summary.coupon_code }})</span>
+            <span>−₹{{ cart_summary.discount }}</span>
+          </div>
+        {% endif %}
+        <div class="summary-row summary-total">
+          <span>To Pay</span>
+          <span>₹{{ cart_summary.grand_total }}</span>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+        <h3 style="margin-bottom: 10px;">Delivery Details</h3>
+        <form action="{{ url_for('web.checkout') }}" method="post">
+          <div class="form-group">
+            <label for="customer_name">Full Name</label>
+            <input id="customer_name" type="text" name="customer_name" placeholder="Your name" required />
+          </div>
+          <div class="form-group">
+            <label for="address">Delivery Address</label>
+            <input id="address" type="text" name="address" value="{{ current_location }}" required />
+          </div>
+          <div class="form-group">
+            <label for="payment_method">Payment Method</label>
+            <select id="payment_method" name="payment_method">
+              <option value="UPI">UPI (Instant)</option>
+              <option value="Card">Credit / Debit Card</option>
+              <option value="Cash on Delivery">Cash on Delivery</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary" style="width:100%;">
+            Place Order · ₹{{ cart_summary.grand_total }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="panel" style="text-align:center; padding:42px 20px;">
+    <p style="font-size:3rem; margin-bottom:8px;">🛒</p>
+    <h2>Your cart is empty</h2>
+    <p style="color:var(--muted); margin: 8px 0 18px;">
+      Explore fresh essentials or let our AI build a basket for you.
+    </p>
+    <a href="{{ url_for('web.home') }}" class="btn-primary">Browse Products</a>
+    <a href="{{ url_for('web.ai_assistant') }}" class="btn-secondary" style="margin-left:8px;">✨ Try AI Basket</a>
+  </div>
+{% endif %}
+{% endblock %}

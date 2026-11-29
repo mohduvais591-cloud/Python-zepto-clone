@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed · Zepto-Clone{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width: 680px; margin: 0 auto;">
+  <div style="text-align:center; margin-bottom:20px;">
+    <div style="font-size:3.2rem;">⚡🎉</div>
+    <h1>Order Confirmed!</h1>
+    <p style="color:var(--muted);">
+      Order <strong>{{ order.order_id }}</strong> · Arriving in
+      <strong>{{ order.eta_minutes }} minutes</strong>
+    </p>
+  </div>
+
+  <div class="flash flash-success" style="margin-bottom: 16px;">
+    Delivering to <strong>{{ order.customer_name }}</strong> at <strong>{{ order.address }}</strong>
+    via {{ order.payment_method }}.
+  </div>
+
+  <h3 style="margin-bottom: 10px;">Order Items</h3>
+  {% for item in order["items"] %}
+    <div class="cart-row">
+      <span>{{ item.emoji }} {{ item.name }} × {{ item.qty }}</span>
+      <strong>₹{{ item.line_total }}</strong>
+    </div>
+  {% endfor %}
+
+  <div style="margin-top: 14px;">
+    <div class="summary-row"><span>Subtotal</span><span>₹{{ order.subtotal }}</span></div>
+    <div class="summary-row"><span>Handling</span><span>₹{{ order.handling_fee }}</span></div>
+    <div class="summary-row"><span>Delivery</span><span>{% if order.delivery_fee == 0 %}FREE{% else %}₹{{ order.delivery_fee }}{% endif %}</span></div>
+    {% if order.discount > 0 %}
+      <div class="summary-row" style="color:var(--success);"><span>Discount</span><span>−₹{{ order.discount }}</span></div>
+    {% endif %}
+    <div class="summary-row summary-total"><span>Total Paid</span><span>₹{{ order.grand_total }}</span></div>
+  </div>
+
+  <div style="margin-top: 20px; text-align:center;">
+    <a href="{{ url_for('web.home') }}" class="btn-primary">Continue Shopping</a>
+  </div>
+</div>
+{% endblock %}
